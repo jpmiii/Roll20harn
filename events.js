@@ -1,7 +1,5 @@
 
 
-
-
 on("ready", function() {
 	if (!state.MainGameNS) {
 		state.MainGameNS = { GameTime: 0 };
@@ -15,10 +13,11 @@ on("ready", function() {
 	//Object.assign(generate_tables(),tables)
 	//
 	
-	//log(getHarnTimeStr(state.MainGameNS.GameTime));
+	log(getHarnTimeStr(state.MainGameNS.GameTime));
+	initializeTables(0);
 
 	started = true;
-	generate_tables();
+	//generate_tables();
 	//if (trace) { log(`API table : ${JSON.stringify(tables,null,4)}`) }
 });
 
@@ -50,7 +49,9 @@ on("chat:message", function(msg) {
 				// syntax check passed or doesn't exist. Execute the action if it exists.
 				if (commandMap.hasOwnProperty("action")) {
 					commandMap.action(args, msg)
-				} 
+				} else {
+					sendChat("API Error", `No action defined for ${args[0]}`)
+				}
 			} catch (err) {
 				// Something went wrong. Log it, alert in chat and prevent the sandbox from bailing.
 				log(err.stack);
@@ -123,195 +124,4 @@ on("change:campaign:turnorder", function(obj, prev) {
 
 });
 
-function handle_update_tables() {
-	var scdata = findObjs({
-		name: "API_tables",
-		_type: "handout",
-	})[0];
-	if (scdata) {
-		var ostr = "{\n";
-    	for (k in {'default_macros':'','default_abilities':'','skilllist':'','autoskills':'','autoskillsnames':'','attack_melee':'','attack_missile':'','coverage2loc':'','hit_location_table':'','hit_loc_penalty':'','armor_coverage':'','armor_prot':'','weapons_table':'','missile_range':''}) {
-    		//log(k);
-    		ostr += `\"${k}\": ${JSON.stringify(tables[k],null,2)},\n\n`
-    	}
-    	ostr += `\"months\": ${JSON.stringify(tables['months'],null,2)}\n}`
-
-    	scdata.set('notes', `<pre>${ostr}</pre>`);
-	}
-
-
-    var scdata = findObjs({
-		name: "API_occupation",
-		_type: "handout",
-	})[0];
-	if (scdata) {
-
-		var ostr = `\"occupational_skills\": ${JSON.stringify(tables['occupational_skills'],null,2)},\n\n`;
-
-		ostr += `\"occupation_time\": ${JSON.stringify(tables['occupation_time'],null,2)}\n`
-
-	    scdata.set('notes', `<pre>{\n${ostr}\n}</pre>`);
-
-		if (trace) { log(`API table added`) }
-	}
-	var scdata = findObjs({
-		name: "API_prices",
-		_type: "handout",
-	})[0];
-	if (scdata) {
-
-
-
-	    scdata.set('notes', `<pre>${JSON.stringify(tables.prices, null, 2)}</pre>`);
-		if (trace) { log(`API table added`) }
-	    log("updated---")
-    }
-    }
-
-function generate_tables(pid=0) {
-	
-
-
-	var scdata = findObjs({
-		name: "API_tables",
-		_type: "handout",
-	})[0];
-	if (scdata) {
-		scdata.get("notes", function(scda) {
-			tables = JSON.parse(scda.replace(/(<([^>]+)>)/gi, ""));
-		    if (trace) { log(`API table loaded`) }
-
-		});
-
-	} else {
-	    var handout = createObj("handout", {
-            name: "API_tables",
-            inplayerjournals: "all",
-            archived: false
-	    });
-	var ostr = "{\n";
-	for (k in {'default_macros':'','default_abilities':'','skilllist':'','autoskills':'','autoskillsnames':'','attack_melee':'','attack_missile':'','coverage2loc':'','hit_location_table':'','hit_loc_penalty':'','armor_coverage':'','armor_prot':'','weapons_table':'','missile_range':''}) { 
-		//log(k);
-		ostr += `\"${k}\": ${JSON.stringify(tables[k],null,2)},\n\n`
-	}
-	ostr += `\"months\": ${JSON.stringify(tables['months'],null,2)}\n}`
-		
-	    handout.set('notes', `<pre>${ostr}</pre>`);
-	    handout.set('gmnotes', 'GM notes2.');
-		//initializeTables(pid);
-		if (trace) { log(`API table added`) }
-	}
-    var scdata = findObjs({
-		name: "API_occupation",
-		_type: "handout",
-	})[0];
-	if (scdata) {
-		scdata.get("notes", function(scda) {
-			var t_in = JSON.parse(scda.replace(/(<([^>]+)>)/gi, ""));
-			tables.occupational_skills = t_in.occupational_skills;
-			tables.occupation_time = t_in.occupation_time;
-			//initializeTables(pid);
-		    if (trace) { log(`API table loaded`) }
-		});
-
-	} else {
-	    var handout = createObj("handout", {
-            name: "API_occupation",
-            inplayerjournals: "all",
-            archived: false
-	    });
-		var ostr = `\"occupational_skills\": ${JSON.stringify(tables['occupational_skills'],null,2)},\n\n`;
-
-		ostr += `\"occupation_time\": ${JSON.stringify(tables['occupation_time'],null,2)}\n`
-		
-	    handout.set('notes', `<pre>{\n${ostr}\n}</pre>`);
-	    handout.set('gmnotes', 'GM notes.');
-		//initializeTables(pid);
-		if (trace) { log(`API table added`) }
-	}
-	var scdata = findObjs({
-		name: "API_prices",
-		_type: "handout",
-	})[0];
-	if (scdata) {
-		scdata.get("notes", function(scda) {
-			tables.prices = JSON.parse(scda.replace(/(<([^>]+)>)/gi, ""));
-			initializeTables(pid);
-		    if (trace) { log(`API table loaded`) }
-		});
-
-	} else {
-	    var handout = createObj("handout", {
-            name: "API_prices",
-            inplayerjournals: "all",
-            archived: false
-	    });
-
-		
-	    handout.set('notes', `<pre>${JSON.stringify(tables.prices, null, 2)}</pre>`);
-	    handout.set('gmnotes', 'GM notes.');
-		initializeTables(pid);
-		if (trace) { log(`API table added`) }
-	}
-}
-
-function handle_reload_tables() {
-
-
-
-	var scdata = findObjs({
-		name: "API_tables",
-		_type: "handout",
-	})[0];
-	if (scdata) {
-		scdata.get("notes", function(scda) {
-			tables = JSON.parse(scda.replace(/(<([^>]+)>)/gi, ""));
-		    if (trace) { log(`API table loaded`) }
-
-		});
-
-	}
-    var scdata = findObjs({
-		name: "API_occupation",
-		_type: "handout",
-	})[0];
-	if (scdata) {
-		scdata.get("notes", function(scda) {
-			var t_in = JSON.parse(scda.replace(/(<([^>]+)>)/gi, ""));
-			tables.occupational_skills = t_in.occupational_skills;
-			tables.occupation_time = t_in.occupation_time;
-			//initializeTables(pid);
-		    if (trace) { log(`API table loaded`) }
-		});
-
-	}
-	var scdata = findObjs({
-		name: "API_prices",
-		_type: "handout",
-	})[0];
-	if (scdata) {
-		scdata.get("notes", function(scda) {
-			tables.prices = JSON.parse(scda.replace(/(<([^>]+)>)/gi, ""));
-
-		    if (trace) { log(`API table loaded`) }
-		});
-
-	}
-}
-
-function house_remove(house_remove, canon, description) {
-	house_remove.forEach((k) => {
-		if (trace)
-			log(`Removing ${description} ${k}`);
-		delete canon[k];
-	});
-}
-
-function house_add(house_add, canon, description) {
-	Object.keys(house_add).forEach((k) => {
-		canon[k] = house_add[k];
-		if (trace)
-			log(`Adding house rule ${description}: ${k}`);
-	});
-}
 
