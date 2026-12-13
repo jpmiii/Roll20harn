@@ -1,4 +1,5 @@
 
+
 /**
  * Command dispatcher
  */
@@ -6,6 +7,7 @@
 //                  "action" a function taking two args, args and msg, which implements the command.
 //                  "re_syntax" regular expression the command has to match
 //                  "hr_syntax" a more human understandable version of the command syntax
+
 // Regular expression tester: https://regex101.com/
 // Regular expression cheatsheet:
 // Character id: [-_a-zA-Z0-9]{20}
@@ -39,6 +41,11 @@ var dispatch_table = {
         "action": (args, msg) => { handle_occupation(args, msg); },
         "re_syntax": /^!occupation [-_a-zA-Z0-9]{20}$/,
         "hr_syntax": "!occupation character_id<br/>Adds the occupation skills to the character."
+    },
+    "!add_abilities": {
+        "action": (args, msg) => { handle_add_abilities(args, msg); },
+        "re_syntax": /^!add_abilities [-_a-zA-Z0-9]{20}$/,
+        "hr_syntax": "!add_abilities character_id<br/>Adds the abilities in the abilities list to the character."
     },
     "!table": {
         "action": (args, msg) => { handle_table(args, msg); },
@@ -848,6 +855,7 @@ function getWeaponImpact(repeating_weapon_name, charid, aspect = "H", missi = nu
 	}
 
 	if (missi) {
+	    out['aspect'] = "P";
 		if (myGet(`${repeating_weapon_name}NAME`, charid, "") in tables.missile_range) {
 			out.impact = missi[1];
 		} else {
@@ -1274,10 +1282,15 @@ function handle_settime(args, msg) {
 	log(getHarnTimeStr(state.MainGameNS.GameTime));
 }
 
+function handle_add_abilities(args, msg) {
+	if (trace) { log(`handle_add_abilities(${args[1]})`) }
+	add_abilities(args[1]);
+
+}
+
 function handle_time(args, msg) {
 	if (trace) { log(`handle_time(${args},${msg.content})`) }
 	log(getHarnTimeStr(state.MainGameNS.GameTime));
-	initializeTables(0);
 	if (trace) { log(`API table  : ${JSON.stringify(tables,null,4)}`) }
 	sendChat("Timekeeper", getHarnTimeStr(state.MainGameNS.GameTime));
 }
@@ -1511,6 +1524,8 @@ function initializeTables(playerid) {
 			});
 		}
 	} else { if (trace) { log(`no item list`) } }
+	
+	
 	_.each(_.keys(tables.default_macros), function(obj) {
 		//if (trace) { log("macro: " + obj) }
 
@@ -1532,38 +1547,39 @@ function initializeTables(playerid) {
 		}
 	});
 
-	var chars = findObjs({ _type: "character", });
 
-	if (trace) log("Creating default character macros");
-	chars.forEach(function(c) {
-		//if (trace) log(`Character ${c.get("name")}`);
-		setWeaponsList(c.id);
-		setSkilllist(c.id);
-		_.each(_.keys(tables.default_abilities), function(obj) {
-			//if (trace) log(`Macro ${obj}`)
-			var mac = findObjs({
-				type: 'ability',
-				_characterid: c.id,
-				name: obj
-			})[0];
-			if (!mac) {
-				//if (trace) log('registering');
-				var out = tables.default_abilities[obj];
-				createObj('ability', {
-					name: obj,
-					action: out,
-					_characterid: c.id,
-					istokenaction: true
-				});
-			}
-		});
-	});
 	
 	sendChat("Restart", getHarnTimeStr(state.MainGameNS.GameTime));
 
 	if (trace) { log("<initializeTables()") }
 	return;
 }
+
+
+function add_abilities(charid) {
+	if (trace) log("Creating default character macros");
+	setWeaponsList(charid);
+	setSkilllist(charid);
+	_.each(_.keys(tables.default_abilities), function(obj) {
+		//if (trace) log(`Macro ${obj}`)
+		var mac = findObjs({
+			type: 'ability',
+			_characterid: charid,
+			name: obj
+		})[0];
+		if (!mac) {
+			// if (trace) log(charid + ' registering');
+			var out = tables.default_abilities[obj];
+			createObj('ability', {
+				name: obj,
+				action: out,
+				_characterid: charid,
+				istokenaction: false
+			});
+		}
+	});
+}
+
 
 function getWep(charid) {
 	return filterObjs(function(obj) {
@@ -2981,7 +2997,7 @@ function handle_table(args, msg) {
 		var out = '&{template:default} {{name=' + args[1] + '}} {{Rolls=' + r1.toString() + ' ' + r2.toString() + '}} {{' + tt3[1][i2] + '= ' + description[0] + '}}';
 		sendChat(msg.who, out);
 		if (description[1]) {
-			log(args[4]);
+
 			for (var i = 1; i < description.length; i++) {
 				commandLine = replaceArg(description[i].split(' '), msg);
 				if (args[4] && commandLine[0] == 'add') {
@@ -2997,11 +3013,15 @@ function handle_table(args, msg) {
 					mySetmax(commandLine[1], args[4], newVal);
 				}
 				if (args[4] && commandLine[0] == 'set') {
-					mySet(commandLine[1], args[4], commandLine[2]);
-					log(commandLine[1]);
+					var out = commandLine[2];
+					for (var j = 3; j < commandLine.length; j++) {
+						out = out + ' ' + commandLine[j];
+					}
+					mySet(commandLine[1], args[4], out);
+					
 				}
 				if (args[4] && commandLine[0] == 'setmax') {
-					mySet(commandLine[1], args[4], commandLine[2]);
+					mySetmax(commandLine[1], args[4], commandLine[2]);
 				}
 				if (commandLine[0] == 'say') {
 					var out = commandLine[1];
@@ -3010,6 +3030,14 @@ function handle_table(args, msg) {
 					}
 
 					sendChat("", out);
+				}
+				if (commandLine[0] == 'macro') {
+					var out = commandLine[1];
+					for (var j = 2; j < commandLine.length; j++) {
+						out = out + ' ' + commandLine[j];
+					}
+					sendChat("",buttonMaker(out,"out",null,null,1) );
+					//sendChat(out);
 				}
 			}
 		}
