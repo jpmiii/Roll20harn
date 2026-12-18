@@ -69,7 +69,7 @@
         </div>
         <div>
             <div class="sheet-info-label">Deity</div>
-            <input type="text" name="attr_DIETY" class="sheet-info-input">
+            <input type="text" name="attr_Deity" class="sheet-info-input">
         </div>
         <hr class="sheet-hr">
         <div>
@@ -453,8 +453,8 @@
             <input type="text" name="attr_COMBAT_AGL" disabled="true" value="@{AGL}" class="sheet-stat-value">
         </div>
         <div>
-            <div class="sheet-combat-label">Move<br>(ft/sec sprint)</div>
-            <input type="text" name="attr_COMBAT_MOVE" disabled="true" class="sheet-stat-value" value="[[round((1.312 * @{STR}) + (1.312 * @{AGL}) + (0.2624 * @{CONDITION_ML}) - 13.12 - @{ENCUMBRANCE} - @{UNIVERSAL_PENALTY})]]">
+            <div class="sheet-combat-label">Walk(ft) </div>
+            <input type="text" name="attr_COMBAT_MOVE" disabled="true" class="sheet-stat-value" value="@{AGL} - @{ENCUMBRANCE} - @{UNIVERSAL_PENALTY} + 3">
         </div>
         <div>
             <div class="sheet-combat-label">Dodge</div>
@@ -827,7 +827,7 @@
     <div class="sheet-row">
         <h4 class="sheet-section-head">Spells</h4>
         <div>
-            <div class="sheet-skill-label sheet-skill-header">Name</div>
+            <div class="sheet-skill-label sheet-skill-header">Spell</div>
             <div class="sheet-skill-label sheet-skill-header">Convocation</div>
             <div class="sheet-skill-value sheet-skill-header sheet-center">Level</div>
             <div class="sheet-skill-value sheet-skill-header sheet-center">EML</div>
@@ -847,20 +847,22 @@
                 <textarea name="attr_SPELL_NOTE" class="sheet-skill-area"></textarea>
             </div>
         </fieldset>
-
+<button type='roll' value='!addSpell @{character_id} #helper-SpellList'>Add Spell</button>
+<div class="sheet-stat-label">Spell Fatigue</div>
+<input type="text" name="attr_SPELLFATIGUE" class="sheet-stat-value">
     </div>
     <div class="sheet-row">
         <h4 class="sheet-section-head">Rituals</h4>
         <div>
-            <div class="sheet-skill-label sheet-skill-header">Name</div>
-            <div class="sheet-skill-label sheet-skill-header">Diety</div>
+            <div class="sheet-skill-label sheet-skill-header">Invocation</div>
+            <div class="sheet-skill-label sheet-skill-header">Deity</div>
             <div class="sheet-skill-value sheet-skill-header sheet-center">Level</div>
             <div class="sheet-skill-value sheet-skill-header sheet-center">EML</div>
             <div class="sheet-skill-value sheet-skill-header">&nbsp;</div>
             <div class="sheet-skill-label sheet-skill-header">Notes</div>
         </div>
         <fieldset class="repeating_rituals">
-            <div>
+                       <div>
                 <span style="vertical-align: top;">
                     <input type="text" name="attr_RITUAL_NAME" class="sheet-skill-label">
                     <input type="text" name="attr_RITUAL_RELIGION" class="sheet-skill-label">
@@ -872,6 +874,7 @@
                 <textarea name="attr_RITUAL_NOTE" class="sheet-skill-area"></textarea>
             </div>
         </fieldset>
+         <button type='roll' value='!addInvok @{character_id} ?{Ritual}'>Add Invocation</button>
     </div>
     <div class="sheet-row">
         <h4 class="sheet-section-head">Psionic Talents</h4>
@@ -884,7 +887,7 @@
             <div class="sheet-skill-label sheet-skill-header">Notes</div>
         </div>
         <fieldset class="repeating_psionics">
-            <div>
+                            <div>
                 <span style="vertical-align: top;">
                     <input type="text" name="attr_TALENT_NAME" class="sheet-skill-label">
                     <input type="text" name="attr_TALENT_FATIGUE" class="sheet-stat-value" value="0">
@@ -895,6 +898,7 @@
                 <textarea name="attr_TALENT_NOTE" class="sheet-skill-area"></textarea>
             </div>
         </fieldset>
+        <button type='roll' value='!addPsi @{character_id} #helper-Psionics'>Add Talent</button>
     </div>
 </div>
 
@@ -1552,5 +1556,3 @@ on("change:repeating_injury:injury_level remove:repeating_injury sheet:opened", 
         });
     });
 </script>
-
-
